@@ -1,0 +1,104 @@
+// 零号群岛 Ep01 跑局配置（支持 // 注释）。改完重启 `npm start`，或在页面上点「新开一局」。
+{
+  // 世界种子：同种子 = 同一张地图、同样的开局
+  "seed": 20261106,
+  // 本季最多多少回合（1 回合 = 1 年）
+  "maxTurns": 60,
+
+  // 五座大岛的名字（按 I1..I5 顺序，留空用随机名）
+  "islandNames": [],
+  // 各席开局角色名（留空用随机名），例：{ "claude": "砚白", "deepseek": "阿深" }
+  "heroNames": {},
+
+  // 是否在规则卡里告诉模型本季终局（找到并登陆其余主岛）
+  "revealGoal": true,
+  // 登陆验收："named-party" = 具名队伍登陆并回报即可（方案建议）；"personal" = 必须本人上岸
+  "landingRule": "named-party",
+  // 投胎落点权重：投回本势力 / 同岛其他人 / 他岛
+  "reincarnation": { "inFaction": 0.55, "sameIsland": 0.3, "otherIsland": 0.15 },
+
+  // 节奏：speed 倍速；模拟玩家打字速度（字/秒）；每席最少“思考”时长；回合间停顿
+  "pacing": { "speed": 1, "simTypingCps": 90, "minThinkMs": 2500, "betweenTurnsMs": 3500 },
+  // 真模型调用：超时、格式错误重试次数、温度、最大输出 token
+  "llm": { "timeoutMs": 180000, "maxRetries": 1, "temperature": 0.9, "maxTokens": 3000 },
+
+  // ── 五家玩家：player 填下面 providers 里的名字 ──
+  // 默认全部是免费的模拟玩家。要接真模型：把 player 改成对应的 provider，并在 .env 填 key。
+  // 注意：接真模型会按 token 计费或占用订阅额度。
+  "seats": {
+    "deepseek": { "player": "sim" },
+    "gpt": { "player": "sim" },
+    "claude": { "player": "sim" },
+    "gemini": { "player": "sim" },
+    "grok": { "player": "sim" }
+  },
+  // LLM 旁白（只写编年文案，不改判定）
+  "narrator": { "player": "sim" },
+  // 赛后复盘：其余四家轮流点评一家；targets 可写 "all" 或 ["claude","gpt"]
+  "review": { "enabled": true, "targets": "all" },
+
+  // 浏览器访问端口
+  "port": 5280,
+
+  // ── 接入方式 ──
+  // 模型名会过时：以各家控制台 / GET /v1/models 返回为准（2026-11 查证）
+  "providers": {
+    "sim": { "type": "sim" },
+
+    "deepseek-api": {
+      "type": "openai",
+      "baseUrl": "https://api.deepseek.com/v1",
+      "model": "deepseek-v4-flash",
+      "apiKeyEnv": "DEEPSEEK_API_KEY"
+    },
+    "openai-api": {
+      "type": "openai",
+      "baseUrl": "https://api.openai.com/v1",
+      "model": "gpt-5.5",
+      "apiKeyEnv": "OPENAI_API_KEY"
+    },
+    "anthropic-api": {
+      "type": "anthropic",
+      "baseUrl": "https://api.anthropic.com",
+      "model": "claude-opus-5-5",
+      "apiKeyEnv": "ANTHROPIC_API_KEY"
+    },
+    "gemini-api": {
+      "type": "openai",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "model": "gemini-3.8-flash",
+      "apiKeyEnv": "GEMINI_API_KEY"
+    },
+    "xai-api": {
+      "type": "openai",
+      "baseUrl": "https://api.x.ai/v1",
+      "model": "grok-4.7",
+      "apiKeyEnv": "XAI_API_KEY"
+    },
+    // 一个 OpenRouter key 通吃五家：把 model 换成 "deepseek/…"、"openai/…"、"anthropic/…" 等
+    "openrouter": {
+      "type": "openai",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "model": "anthropic/claude-opus-5-5",
+      "apiKeyEnv": "OPENROUTER_API_KEY"
+    },
+
+    // 本机订阅 CLI（不额外按量计费，但较慢、占订阅额度）。工具全部禁用，模型只负责回文字。
+    "claude-cli": {
+      "type": "cli",
+      "label": "Claude Code CLI",
+      "command": "~/.local/bin/claude",
+      "args": ["-p", "--output-format", "stream-json", "--include-partial-messages", "--verbose", "--tools", "", "--no-session-persistence", "--disable-slash-commands", "--strict-mcp-config"],
+      "promptVia": "stdin",
+      "outputFormat": "claude-stream-json"
+    },
+    "codex-cli": {
+      "type": "cli",
+      "label": "Codex CLI",
+      "command": "codex",
+      "args": ["exec", "--json", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "-"],
+      "promptVia": "stdin",
+      "outputFormat": "codex-json"
+    }
+  }
+}
